@@ -111,7 +111,7 @@ export const migrations: string[] = [
     updated_at INTEGER NOT NULL
   );
   `,
-  // v3 - ��������: ���᪠४�� ������, ���⥫쭠 ���⮧��, ������
+  // v3 — здоровье: медкарта, календарь прививок, прививки
   `
   CREATE TABLE health_profile (
     child_id TEXT PRIMARY KEY NOT NULL REFERENCES child(id),

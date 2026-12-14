@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
@@ -8,12 +9,13 @@ import { Chip, TextField } from '@/components/ui/fields';
 import { Card, ListRow, Screen, SectionTitle } from '@/components/ui/layout';
 import { Text } from '@/components/ui/text';
 import { Spacing } from '@/constants/theme';
-import { formatAge } from '@/domain/datetime';
 import type { Sex } from '@/db/types';
 import { deleteChild, updateChild } from '@/db/repository';
+import { formatAge } from '@/domain/datetime';
+import { importBackup, pickBackupFile, wipeAllData } from '@/lib/backup';
 import { exportData } from '@/lib/export';
-import { sendTestNotification } from '@/lib/notifications';
 import { route } from '@/lib/navigation';
+import { sendTestNotification } from '@/lib/notifications';
 import { useActiveChild, useAppStore } from '@/store/app-store';
 
 export default function SettingsScreen() {
@@ -29,6 +31,7 @@ export default function SettingsScreen() {
   const [weeks, setWeeks] = useState(child?.gestationalWeeks ? String(child.gestationalWeeks) : '');
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   const save = async () => {
@@ -61,6 +64,25 @@ export default function SettingsScreen() {
     setExporting(false);
   };
 
+  const runImport = async () => {
+    setImporting(true);
+    try {
+      const uri = await pickBackupFile();
+      if (!uri) {
+        setImporting(false);
+        return;
+      }
+      const summary = await importBackup(uri);
+      await refresh();
+      setMessage(
+        `Импортировано: ${summary.children} профил., ${summary.entries} записей, ${summary.memories} воспоминаний`,
+      );
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Не удалось прочитать файл');
+    }
+    setImporting(false);
+  };
+
   const confirmDelete = () => {
     if (!child) return;
     Alert.alert(
@@ -73,6 +95,25 @@ export default function SettingsScreen() {
           style: 'destructive',
           onPress: async () => {
             await deleteChild(child.id);
+            await refresh();
+            router.replace(route('/onboarding'));
+          },
+        },
+      ],
+    );
+  };
+
+  const confirmWipe = () => {
+    Alert.alert(
+      'Удалить все данные?',
+      'Будут стёрты профили детей, все записи, медкарта и дневник. Отменить это нельзя. Сделайте экспорт заранее.',
+      [
+        { text: 'Отмена', style: 'cancel' },
+        {
+          text: 'Стереть всё',
+          style: 'destructive',
+          onPress: async () => {
+            await wipeAllData();
             await refresh();
             router.replace(route('/onboarding'));
           },
@@ -147,13 +188,19 @@ export default function SettingsScreen() {
         />
       </Card>
 
-      <SectionTitle>Данные</SectionTitle>
+      <SectionTitle>Резервная копия</SectionTitle>
       <Card style={styles.card}>
         <ListRow
           title="Экспорт JSON"
           subtitle="Все записи, напоминания и дневник — в один файл"
           onPress={runExport}
           trailing={exporting ? <Text variant="caption" color="textMuted">…</Text> : null}
+        />
+        <ListRow
+          title="Импорт из JSON"
+          subtitle="Восстановить данные из файла экспорта"
+          onPress={runImport}
+          trailing={importing ? <Text variant="caption" color="textMuted">…</Text> : null}
         />
       </Card>
 
@@ -163,11 +210,11 @@ export default function SettingsScreen() {
         onPress={() => router.push(route('/onboarding'))}
       />
 
-      {child ? (
-        <Card style={styles.card}>
-          <ListRow title="Удалить профиль ребёнка" destructive onPress={confirmDelete} />
-        </Card>
-      ) : null}
+      <SectionTitle>Опасная зона</SectionTitle>
+      <Card style={styles.card}>
+        {child ? <ListRow title="Удалить профиль ребёнка" destructive onPress={confirmDelete} /> : null}
+        <ListRow title="Стереть все данные" destructive onPress={confirmWipe} />
+      </Card>
 
       {message ? (
         <Text variant="small" color="textSecondary" center>
@@ -176,7 +223,7 @@ export default function SettingsScreen() {
       ) : null}
 
       <Text variant="caption" color="textMuted" center>
-        Все данные хранятся на устройстве. Приложение не заменяет врача.
+        Lulumi {Constants.expoConfig?.version ?? '1.0.0'} · данные хранятся на устройстве, приложение не заменяет врача.
       </Text>
     </Screen>
   );

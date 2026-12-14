@@ -1,9 +1,13 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { LoadingScreen } from '@/components/loading-screen';
+import { Button } from '@/components/ui/button';
+import { Text } from '@/components/ui/text';
+import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { configureNotificationHandler } from '@/lib/notifications';
 import { useAppStore } from '@/store/app-store';
@@ -11,6 +15,7 @@ import { useAppStore } from '@/store/app-store';
 export default function RootLayout() {
   const theme = useTheme();
   const status = useAppStore((state) => state.status);
+  const error = useAppStore((state) => state.error);
   const init = useAppStore((state) => state.init);
 
   useEffect(() => {
@@ -20,6 +25,28 @@ export default function RootLayout() {
 
   if (status !== 'ready' && status !== 'error') {
     return <LoadingScreen />;
+  }
+
+  if (status === 'error') {
+    return (
+      <SafeAreaProvider>
+        <View
+          style={{
+            flex: 1,
+            justifyContent: 'center',
+            padding: Spacing.four,
+            gap: Spacing.three,
+            backgroundColor: theme.background,
+          }}
+        >
+          <Text variant="title">Не удалось открыть дневник</Text>
+          <Text color="textSecondary">
+            {error ?? 'Проверьте свободное место на устройстве и попробуйте ещё раз.'}
+          </Text>
+          <Button label="Повторить" onPress={() => void init()} />
+        </View>
+      </SafeAreaProvider>
+    );
   }
 
   return (

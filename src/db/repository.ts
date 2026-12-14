@@ -532,6 +532,42 @@ export async function setReminderNotificationId(id: string, notificationId: stri
   ]);
 }
 
+export async function getReminder(id: string): Promise<Reminder | null> {
+  const db = await getDatabase();
+  const row = await db.getFirstAsync<ReminderRow>(
+    'SELECT * FROM reminder WHERE id = ? AND deleted_at IS NULL',
+    [id],
+  );
+  return row ? toReminder(row) : null;
+}
+
+export interface UpdateReminderInput {
+  title?: string;
+  kind?: Reminder['kind'];
+  hour?: number;
+  minute?: number;
+  weekdaysMask?: number;
+}
+
+export async function updateReminder(id: string, input: UpdateReminderInput): Promise<void> {
+  const existing = await getReminder(id);
+  if (!existing) return;
+
+  const db = await getDatabase();
+  await db.runAsync(
+    'UPDATE reminder SET title = ?, kind = ?, hour = ?, minute = ?, weekdays_mask = ?, updated_at = ? WHERE id = ?',
+    [
+      (input.title ?? existing.title).trim(),
+      input.kind ?? existing.kind,
+      input.hour ?? existing.hour,
+      input.minute ?? existing.minute,
+      input.weekdaysMask ?? existing.weekdaysMask,
+      Date.now(),
+      id,
+    ],
+  );
+}
+
 export async function toggleReminder(id: string, enabled: boolean): Promise<void> {
   const db = await getDatabase();
   await db.runAsync('UPDATE reminder SET enabled = ?, updated_at = ? WHERE id = ?', [

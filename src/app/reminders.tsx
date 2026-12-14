@@ -39,7 +39,12 @@ export default function RemindersScreen() {
             const next = nextOccurrence(reminder, new Date(now));
             return (
               <View key={reminder.id} style={styles.row}>
-                <View style={styles.rowText}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Изменить ${reminder.title}`}
+                  style={styles.rowText}
+                  onPress={() => router.push(route(`/reminder-new?id=${reminder.id}`))}
+                >
                   <Text variant="bodyBold">{reminder.title}</Text>
                   <Text variant="small" color="textSecondary">
                     {formatMinutesOfDay(reminder.hour * 60 + reminder.minute)} ·{' '}
@@ -50,7 +55,7 @@ export default function RemindersScreen() {
                       ? `Следующее: ${formatDayLabel(next)} в ${formatMinutesOfDay(next.getHours() * 60 + next.getMinutes())}`
                       : 'Выключено'}
                   </Text>
-                </View>
+                </Pressable>
                 <View style={styles.rowActions}>
                   <Toggle
                     value={reminder.enabled}

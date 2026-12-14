@@ -8,6 +8,7 @@
     "scheme": "lulumi",
     "userInterfaceStyle": "automatic",
     "android": {
+      "package": "com.aleynikov.lulumi",
       "adaptiveIcon": {
         "backgroundColor": "#FBF9F6",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

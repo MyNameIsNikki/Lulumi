@@ -21,6 +21,7 @@ import {
   deleteRoutineBlock,
   findOpenEntry,
   getHealthProfile,
+  getReminder,
   getSetting,
   listChecklists,
   listChildren,
@@ -38,6 +39,7 @@ import {
   setVaccinationDone,
   toggleReminder,
   updateEntry,
+  updateReminder,
 } from '@/db/repository';
 import type {
   Checklist,
@@ -95,6 +97,10 @@ export interface AppState {
   addReminder: (input: Omit<Parameters<typeof createReminder>[0], 'childId'>) => Promise<void>;
   setReminderEnabled: (id: string, enabled: boolean) => Promise<void>;
   removeReminder: (id: string) => Promise<void>;
+  editReminder: (
+    id: string,
+    patch: { title?: string; kind?: Reminder['kind']; hour?: number; minute?: number; weekdaysMask?: number },
+  ) => Promise<void>;
 
   addRoutineBlock: (input: Omit<Parameters<typeof createRoutineBlock>[0], 'childId'>) => Promise<void>;
   removeRoutineBlock: (id: string) => Promise<void>;
@@ -249,6 +255,20 @@ export const useAppStore = create<AppState>()((set, get) => ({
     const reminder = get().reminders.find((item) => item.id === id);
     if (reminder) await cancelReminder(reminder);
     await deleteReminder(id);
+    await get().refresh();
+  },
+
+  editReminder: async (id, patch) => {
+    const reminder = get().reminders.find((item) => item.id === id);
+    if (reminder) await cancelReminder(reminder);
+    await updateReminder(id, patch);
+
+    const updated = await getReminder(id);
+    if (updated?.enabled) {
+      const notificationId = await scheduleReminder(updated);
+      await setReminderNotificationId(id, notificationId);
+    }
+
     await get().refresh();
   },
 

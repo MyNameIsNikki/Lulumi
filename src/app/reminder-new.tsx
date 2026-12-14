@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -20,15 +20,22 @@ const KINDS: { key: EntryKind | 'custom'; label: string }[] = [
 ];
 
 export default function ReminderNewScreen() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
   const router = useRouter();
+  const existing = useAppStore((state) => state.reminders.find((item) => item.id === id));
   const addReminder = useAppStore((state) => state.addReminder);
+  const editReminder = useAppStore((state) => state.editReminder);
 
-  const [title, setTitle] = useState('');
-  const [kind, setKind] = useState<EntryKind | 'custom'>('custom');
-  const [hour, setHour] = useState(9);
-  const [minute, setMinute] = useState(0);
-  const [mask, setMask] = useState(EVERY_DAY_MASK);
+  const [title, setTitle] = useState(existing?.title ?? '');
+  const [kind, setKind] = useState<EntryKind | 'custom'>(
+    existing && existing.kind !== null ? existing.kind : 'custom',
+  );
+  const [hour, setHour] = useState(existing?.hour ?? 9);
+  const [minute, setMinute] = useState(existing?.minute ?? 0);
+  const [mask, setMask] = useState(existing?.weekdaysMask ?? EVERY_DAY_MASK);
   const [saving, setSaving] = useState(false);
+
+  const editing = Boolean(existing);
 
   const toggleWeekday = (weekday: number) => {
     setMask((current) => current ^ maskForWeekday(weekday));
@@ -43,14 +50,24 @@ export default function ReminderNewScreen() {
   const save = async () => {
     if (!title.trim() || mask === 0) return;
     setSaving(true);
-    await addReminder({ title: title.trim(), kind, hour, minute, weekdaysMask: mask });
+    if (existing) {
+      await editReminder(existing.id, {
+        title: title.trim(),
+        kind,
+        hour,
+        minute,
+        weekdaysMask: mask,
+      });
+    } else {
+      await addReminder({ title: title.trim(), kind, hour, minute, weekdaysMask: mask });
+    }
     setSaving(false);
     router.back();
   };
 
   return (
     <Screen
-      title="Напоминание"
+      title={editing ? 'Изменить напоминание' : 'Напоминание'}
       withTabBar={false}
       headerRight={<Button label="Отмена" variant="ghost" size="sm" onPress={() => router.back()} />}
     >
@@ -106,7 +123,7 @@ export default function ReminderNewScreen() {
       </Card>
 
       <Button
-        label="Сохранить напоминание"
+        label={editing ? 'Сохранить изменения' : 'Сохранить напоминание'}
         onPress={save}
         disabled={!title.trim() || mask === 0}
         loading={saving}
