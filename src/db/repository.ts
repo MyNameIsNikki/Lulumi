@@ -5,12 +5,14 @@ import type {
   Child,
   EntryKind,
   EntryPayload,
+  HealthProfile,
   LogEntry,
   Memory,
   Milestone,
   Reminder,
   RoutineBlock,
   Sex,
+  Vaccination,
 } from './types';
 import { createId } from '@/lib/id';
 
@@ -880,3 +882,199 @@ export async function setSetting(key: string, value: string | null): Promise<voi
 }
 
 export const ACTIVE_CHILD_KEY = 'active_child_id';
+
+// ---------------------------------------------------------------------------
+// Здоровье: медкарта и прививки
+// ---------------------------------------------------------------------------
+
+export interface HealthProfileInput {
+  bloodType: string | null;
+  allergies: string[];
+  diagnoses: string[];
+  medications: string[];
+  doctorName: string | null;
+  doctorPhone: string | null;
+  clinic: string | null;
+  insurance: string | null;
+  emergencyContact: string | null;
+  emergencyPhone: string | null;
+}
+
+interface HealthRow {
+  child_id: string;
+  blood_type: string | null;
+  allergies: string;
+  diagnoses: string;
+  medications: string;
+  doctor_name: string | null;
+  doctor_phone: string | null;
+  clinic: string | null;
+  insurance: string | null;
+  emergency_contact: string | null;
+  emergency_phone: string | null;
+  created_at: number;
+  updated_at: number;
+}
+
+const EMPTY_HEALTH: HealthProfileInput = {
+  bloodType: null,
+  allergies: [],
+  diagnoses: [],
+  medications: [],
+  doctorName: null,
+  doctorPhone: null,
+  clinic: null,
+  insurance: null,
+  emergencyContact: null,
+  emergencyPhone: null,
+};
+
+function mapHealth(row: HealthRow): HealthProfile {
+  return {
+    childId: row.child_id,
+    bloodType: row.blood_type,
+    allergies: safeParse<string[]>(row.allergies, []),
+    diagnoses: safeParse<string[]>(row.diagnoses, []),
+    medications: safeParse<string[]>(row.medications, []),
+    doctorName: row.doctor_name,
+    doctorPhone: row.doctor_phone,
+    clinic: row.clinic,
+    insurance: row.insurance,
+    emergencyContact: row.emergency_contact,
+    emergencyPhone: row.emergency_phone,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+export async function getHealthProfile(childId: string): Promise<HealthProfile | null> {
+  const db = await getDatabase();
+  const row = await db.getFirstAsync<HealthRow>(
+    'SELECT * FROM health_profile WHERE child_id = ?',
+    [childId],
+  );
+  return row ? mapHealth(row) : null;
+}
+
+export async function saveHealthProfile(
+  childId: string,
+  input: Partial<HealthProfileInput>,
+): Promise<HealthProfile> {
+  const db = await getDatabase();
+  const existing = await getHealthProfile(childId);
+  const merged: HealthProfileInput = {
+    ...EMPTY_HEALTH,
+    ...(existing
+      ? {
+          bloodType: existing.bloodType,
+          allergies: existing.allergies,
+          diagnoses: existing.diagnoses,
+          medications: existing.medications,
+          doctorName: existing.doctorName,
+          doctorPhone: existing.doctorPhone,
+          clinic: existing.clinic,
+          insurance: existing.insurance,
+          emergencyContact: existing.emergencyContact,
+          emergencyPhone: existing.emergencyPhone,
+        }
+      : {}),
+    ...input,
+  };
+  const now = Date.now();
+
+  await db.runAsync(
+    `INSERT INTO health_profile
+       (child_id, blood_type, allergies, diagnoses, medications, doctor_name, doctor_phone, clinic, insurance, emergency_contact, emergency_phone, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(child_id) DO UPDATE SET
+       blood_type = excluded.blood_type,
+       allergies = excluded.allergies,
+       diagnoses = excluded.diagnoses,
+       medications = excluded.medications,
+       doctor_name = excluded.doctor_name,
+       doctor_phone = excluded.doctor_phone,
+       clinic = excluded.clinic,
+       insurance = excluded.insurance,
+       emergency_contact = excluded.emergency_contact,
+       emergency_phone = excluded.emergency_phone,
+       updated_at = excluded.updated_at`,
+    [
+      childId,
+      merged.bloodType,
+      JSON.stringify(merged.allergies),
+      JSON.stringify(merged.diagnoses),
+      JSON.stringify(merged.medications),
+      merged.doctorName,
+      merged.doctorPhone,
+      merged.clinic,
+      merged.insurance,
+      merged.emergencyContact,
+      merged.emergencyPhone,
+      now,
+      now,
+    ],
+  );
+
+  const saved = await getHealthProfile(childId);
+  if (!saved) throw new Error('Не удалось сохранить медкарту');
+  return saved;
+}
+
+interface VaccinationRow {
+  id: string;
+  child_id: string;
+  def_id: string;
+  done_on: string | null;
+  note: string | null;
+  created_at: number;
+  updated_at: number;
+  deleted_at: number | null;
+}
+
+export async function listVaccinations(childId: string): Promise<Vaccination[]> {
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<VaccinationRow>(
+    'SELECT * FROM vaccination WHERE child_id = ? AND deleted_at IS NULL ORDER BY done_on ASC',
+    [childId],
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    childId: row.child_id,
+    defId: row.def_id,
+    doneOn: row.done_on,
+    note: row.note,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    deletedAt: row.deleted_at,
+  }));
+}
+
+/** Отмечает прививку сделанной (doneOn = YYYY-MM-DD) или снимает отметку. */
+export async function setVaccinationDone(
+  childId: string,
+  defId: string,
+  doneOn: string | null,
+  note: string | null = null,
+): Promise<void> {
+  const db = await getDatabase();
+  const now = Date.now();
+
+  if (doneOn === null) {
+    await db.runAsync(
+      'UPDATE vaccination SET deleted_at = ?, updated_at = ? WHERE child_id = ? AND def_id = ? AND deleted_at IS NULL',
+      [now, now, childId, defId],
+    );
+    return;
+  }
+
+  await db.runAsync(
+    `INSERT INTO vaccination (id, child_id, def_id, done_on, note, created_at, updated_at, deleted_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, NULL)
+     ON CONFLICT(child_id, def_id) DO UPDATE SET
+       done_on = excluded.done_on,
+       note = excluded.note,
+       deleted_at = NULL,
+       updated_at = excluded.updated_at`,
+    [createId(), childId, defId, doneOn, note, now, now],
+  );
+}

@@ -49,6 +49,13 @@ export default function RootLayout() {
         <Stack.Screen name="reminders" />
         <Stack.Screen name="checklist/[id]" />
         <Stack.Screen name="settings" />
+        <Stack.Screen name="health" />
+        <Stack.Screen name="medical-card" />
+        <Stack.Screen name="emergency-card" />
+        <Stack.Screen name="vaccinations" />
+        <Stack.Screen name="log-temperature" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="log-med" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="log-symptom" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
       </Stack>
     </SafeAreaProvider>
   );

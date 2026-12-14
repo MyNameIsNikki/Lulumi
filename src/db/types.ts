@@ -140,3 +140,32 @@ export interface Memory {
   updatedAt: number;
   deletedAt: number | null;
 }
+
+/** Медкарта ребёнка: одна строка на ребёнка. */
+export interface HealthProfile {
+  childId: string;
+  bloodType: string | null;
+  allergies: string[];
+  diagnoses: string[];
+  medications: string[];
+  doctorName: string | null;
+  doctorPhone: string | null;
+  clinic: string | null;
+  insurance: string | null;
+  emergencyContact: string | null;
+  emergencyPhone: string | null;
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** Отметка о сделанной прививке; defId — ключ из content/vaccinations. */
+export interface Vaccination {
+  id: string;
+  childId: string;
+  defId: string;
+  doneOn: string | null;
+  note: string | null;
+  createdAt: number;
+  updatedAt: number;
+  deletedAt: number | null;
+}

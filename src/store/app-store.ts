@@ -20,6 +20,7 @@ import {
   deleteReminder,
   deleteRoutineBlock,
   findOpenEntry,
+  getHealthProfile,
   getSetting,
   listChecklists,
   listChildren,
@@ -28,10 +29,13 @@ import {
   listMilestones,
   listReminders,
   listRoutine,
+  listVaccinations,
+  saveHealthProfile,
   setChecklistChecked,
   setMilestoneAchieved,
   setReminderNotificationId,
   setSetting,
+  setVaccinationDone,
   toggleReminder,
   updateEntry,
 } from '@/db/repository';
@@ -40,11 +44,13 @@ import type {
   Child,
   EntryKind,
   EntryPayload,
+  HealthProfile,
   LogEntry,
   Memory,
   Milestone,
   Reminder,
   RoutineBlock,
+  Vaccination,
 } from '@/db/types';
 import { cancelReminder, scheduleReminder } from '@/lib/notifications';
 
@@ -63,6 +69,8 @@ export interface AppState {
   checklists: Checklist[];
   milestones: Milestone[];
   memories: Memory[];
+  health: HealthProfile | null;
+  vaccinations: Vaccination[];
 
   init: () => Promise<void>;
   refresh: () => Promise<void>;
@@ -99,6 +107,9 @@ export interface AppState {
 
   addMemory: (input: Omit<Parameters<typeof createMemory>[0], 'childId'>) => Promise<void>;
   removeMemory: (id: string) => Promise<void>;
+
+  saveHealth: (input: Parameters<typeof saveHealthProfile>[1]) => Promise<void>;
+  toggleVaccination: (defId: string, doneOn: string | null) => Promise<void>;
 }
 
 export const useAppStore = create<AppState>()((set, get) => ({
@@ -112,6 +123,8 @@ export const useAppStore = create<AppState>()((set, get) => ({
   checklists: [],
   milestones: [],
   memories: [],
+  health: null,
+  vaccinations: [],
 
   init: async () => {
     if (get().status === 'loading') return;
@@ -298,20 +311,37 @@ export const useAppStore = create<AppState>()((set, get) => ({
     const childId = get().activeChildId;
     if (childId) set({ memories: await listMemories(childId) });
   },
+
+  saveHealth: async (input) => {
+    const childId = get().activeChildId;
+    if (!childId) return;
+    const health = await saveHealthProfile(childId, input);
+    set({ health });
+  },
+
+  toggleVaccination: async (defId, doneOn) => {
+    const childId = get().activeChildId;
+    if (!childId) return;
+    await setVaccinationDone(childId, defId, doneOn);
+    set({ vaccinations: await listVaccinations(childId) });
+  },
 }));
 
 async function loadChildData(childId: string) {
   const since = Date.now() - ENTRIES_WINDOW_MS;
-  const [entries, reminders, routine, checklists, milestones, memories] = await Promise.all([
-    listEntries({ childId, since }),
-    listReminders(childId),
-    listRoutine(childId),
-    listChecklists(childId),
-    listMilestones(childId),
-    listMemories(childId),
-  ]);
+  const [entries, reminders, routine, checklists, milestones, memories, health, vaccinations] =
+    await Promise.all([
+      listEntries({ childId, since }),
+      listReminders(childId),
+      listRoutine(childId),
+      listChecklists(childId),
+      listMilestones(childId),
+      listMemories(childId),
+      getHealthProfile(childId),
+      listVaccinations(childId),
+    ]);
 
-  return { entries, reminders, routine, checklists, milestones, memories };
+  return { entries, reminders, routine, checklists, milestones, memories, health, vaccinations };
 }
 
 function toMessage(error: unknown): string {

@@ -17,6 +17,7 @@ export default function MoreScreen() {
   const reminders = useAppStore((state) => state.reminders);
   const routine = useAppStore((state) => state.routine);
   const checklists = useAppStore((state) => state.checklists);
+  const health = useAppStore((state) => state.health);
 
   const enabledReminders = reminders.filter((item) => item.enabled);
   const nextReminder = enabledReminders
@@ -27,11 +28,36 @@ export default function MoreScreen() {
   const checkedTotal = checklists.reduce((sum, list) => sum + list.checked.length, 0);
   const itemsTotal = checklists.reduce((sum, list) => sum + list.items.length, 0);
 
+  const healthFilled = Boolean(
+    health &&
+      (health.allergies.length > 0 ||
+        health.diagnoses.length > 0 ||
+        health.bloodType ||
+        health.doctorPhone),
+  );
+
   return (
     <Screen
       title="Ещё"
       subtitle={child ? `${child.name} · ${formatAge(child.birthDate)}` : undefined}
     >
+      <SectionTitle>Здоровье</SectionTitle>
+      <Card style={styles.card}>
+        <ListRow
+          leading={<Text style={styles.icon}>🩺</Text>}
+          title="Здоровье"
+          subtitle={
+            healthFilled
+              ? health?.allergies.length
+                ? `Аллергии: ${health.allergies.join(', ')}`
+                : 'Медкарта заполнена'
+              : 'Медкарта, прививки, экстренная карточка'
+          }
+          trailing={<Text variant="small" color="textMuted">›</Text>}
+          onPress={() => router.push(route('/health'))}
+        />
+      </Card>
+
       <SectionTitle>Организация</SectionTitle>
       <Card style={styles.card}>
         <ListRow
@@ -39,7 +65,7 @@ export default function MoreScreen() {
           title="Режим дня"
           subtitle={
             nextReminder
-              ? `Дальше: ${nextReminder.item.title} в ${formatMinutesOfDay(nextReminder.at.getHours() * 60 + nextReminder.at.getMinutes())}`
+              ? `Далее: ${nextReminder.item.title} · ${formatMinutesOfDay(nextReminder.at.getHours() * 60 + nextReminder.at.getMinutes())}`
               : routine.length > 0
                 ? `${routine.length} блоков в режиме`
                 : 'Соберите расписание сна и кормлений'
@@ -53,18 +79,18 @@ export default function MoreScreen() {
           subtitle={
             checklists.length > 0
               ? `${checklists.length} списков · отмечено ${checkedTotal} из ${itemsTotal}`
-              : 'Сборы, аптечка, поездка — ничего не забыть'
+              : 'Аптечка, поездка, садик — ничего не забыть'
           }
           trailing={<Text variant="small" color="textMuted">›</Text>}
           onPress={() => router.push(route('/checklists'))}
         />
         <ListRow
-          leading={<Text style={styles.icon}>🔔</Text>}
+          leading={<Text style={styles.icon}>⏰</Text>}
           title="Напоминания"
           subtitle={
             enabledReminders.length > 0
-              ? `${enabledReminders.length} включено`
-              : 'Кормление, лекарство, горшок'
+              ? `${enabledReminders.length} активных`
+              : 'Кормление, лекарство, прогулка'
           }
           trailing={<Text variant="small" color="textMuted">›</Text>}
           onPress={() => router.push(route('/reminders'))}
@@ -84,10 +110,10 @@ export default function MoreScreen() {
 
       <View style={styles.about}>
         <Text variant="caption" color="textMuted" center>
-          Lulumi 1.0 — локальный дневник малыша. Данные не покидают телефон.
+          Lulumi 1.0 — спокойный дневник малыша. Данные не покидают телефон.
         </Text>
         <Text variant="caption" color="textMuted" center>
-          Приложение помогает помнить, а не заменяет врача.
+          Приложение помогает вести записи, а не ставить диагноз.
         </Text>
       </View>
     </Screen>

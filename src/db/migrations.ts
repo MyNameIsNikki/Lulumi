@@ -111,6 +111,36 @@ export const migrations: string[] = [
     updated_at INTEGER NOT NULL
   );
   `,
+  // v3 - ��������: ���᪠४�� ������, ���⥫쭠 ���⮧��, ������
+  `
+  CREATE TABLE health_profile (
+    child_id TEXT PRIMARY KEY NOT NULL REFERENCES child(id),
+    blood_type TEXT,
+    allergies TEXT NOT NULL DEFAULT '[]',
+    diagnoses TEXT NOT NULL DEFAULT '[]',
+    medications TEXT NOT NULL DEFAULT '[]',
+    doctor_name TEXT,
+    doctor_phone TEXT,
+    clinic TEXT,
+    insurance TEXT,
+    emergency_contact TEXT,
+    emergency_phone TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+
+  CREATE TABLE vaccination (
+    id TEXT PRIMARY KEY NOT NULL,
+    child_id TEXT NOT NULL REFERENCES child(id),
+    def_id TEXT NOT NULL,
+    done_on TEXT,
+    note TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    deleted_at INTEGER
+  );
+  CREATE UNIQUE INDEX idx_vaccination_unique ON vaccination(child_id, def_id);
+  `,
 ];
 
 export const DATABASE_VERSION = migrations.length;

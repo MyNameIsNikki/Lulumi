@@ -8,6 +8,7 @@ import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 
 import {
+  getHealthProfile,
   listChecklists,
   listChildren,
   listEntries,
@@ -15,6 +16,7 @@ import {
   listMilestones,
   listReminders,
   listRoutine,
+  listVaccinations,
 } from '@/db/repository';
 
 export interface ExportPayload {
@@ -28,19 +30,24 @@ export interface ExportPayload {
   checklists: unknown[];
   milestones: unknown[];
   memories: unknown[];
+  health: unknown[];
+  vaccinations: unknown[];
 }
 
 export async function buildExport(): Promise<ExportPayload> {
   const children = await listChildren();
 
-  const [entries, reminders, routine, checklists, milestones, memories] = await Promise.all([
-    Promise.all(children.map((child) => listEntries({ childId: child.id }))),
-    Promise.all(children.map((child) => listReminders(child.id))),
-    Promise.all(children.map((child) => listRoutine(child.id))),
-    Promise.all(children.map((child) => listChecklists(child.id))),
-    Promise.all(children.map((child) => listMilestones(child.id))),
-    Promise.all(children.map((child) => listMemories(child.id))),
-  ]);
+  const [entries, reminders, routine, checklists, milestones, memories, health, vaccinations] =
+    await Promise.all([
+      Promise.all(children.map((child) => listEntries({ childId: child.id }))),
+      Promise.all(children.map((child) => listReminders(child.id))),
+      Promise.all(children.map((child) => listRoutine(child.id))),
+      Promise.all(children.map((child) => listChecklists(child.id))),
+      Promise.all(children.map((child) => listMilestones(child.id))),
+      Promise.all(children.map((child) => listMemories(child.id))),
+      Promise.all(children.map((child) => getHealthProfile(child.id))),
+      Promise.all(children.map((child) => listVaccinations(child.id))),
+    ]);
 
   return {
     app: 'lulumi',
@@ -53,6 +60,8 @@ export async function buildExport(): Promise<ExportPayload> {
     checklists: checklists.flat(),
     milestones: milestones.flat(),
     memories: memories.flat(),
+    health: health.filter(Boolean),
+    vaccinations: vaccinations.flat(),
   };
 }
 

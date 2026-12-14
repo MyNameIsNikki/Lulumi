@@ -13,22 +13,33 @@ import type { EntryKind } from '@/db/types';
 import { route } from '@/lib/navigation';
 import { useActiveChild, useAppStore } from '@/store/app-store';
 
-const FILTERS: { key: EntryKind | 'all'; label: string }[] = [
+type FilterKey = EntryKind | 'all' | 'health';
+
+const HEALTH_KINDS: EntryKind[] = ['temperature', 'med', 'symptom', 'mood'];
+
+const FILTERS: { key: FilterKey; label: string }[] = [
   { key: 'all', label: 'Всё' },
   { key: 'feeding', label: entryKindLabel('feeding') },
   { key: 'sleep', label: entryKindLabel('sleep') },
   { key: 'diaper', label: entryKindLabel('diaper') },
   { key: 'growth', label: entryKindLabel('growth') },
+  { key: 'health', label: 'Здоровье' },
 ];
+
+function matches(entryKind: EntryKind, filter: FilterKey): boolean {
+  if (filter === 'all') return true;
+  if (filter === 'health') return HEALTH_KINDS.includes(entryKind);
+  return entryKind === filter;
+}
 
 export default function TimelineScreen() {
   const router = useRouter();
   const child = useActiveChild();
   const entries = useAppStore((state) => state.entries);
-  const [filter, setFilter] = useState<EntryKind | 'all'>('all');
+  const [filter, setFilter] = useState<FilterKey>('all');
 
   const days = useMemo(() => {
-    const filtered = filter === 'all' ? entries : entries.filter((entry) => entry.kind === filter);
+    const filtered = entries.filter((entry) => matches(entry.kind, filter));
     const sorted = [...filtered].sort((a, b) => b.startedAt - a.startedAt);
 
     const groups: { key: number; at: number; entries: typeof sorted }[] = [];
@@ -45,7 +56,7 @@ export default function TimelineScreen() {
   }, [entries, filter]);
 
   return (
-    <Screen title="Лента" subtitle={child ? `Записи · ${child.name}` : undefined}>
+    <Screen title="Лента" subtitle={child ? `Записи о ${child.name}` : undefined}>
       <View style={styles.filters}>
         {FILTERS.map((item) => (
           <Chip
@@ -59,9 +70,9 @@ export default function TimelineScreen() {
 
       {days.length === 0 ? (
         <EmptyState
-          icon="🗒️"
+          icon="🗓️"
           title="Записей пока нет"
-          body="Всё, что вы добавите через «＋», появится здесь — по дням и времени."
+          body="Сон, кормление и подгузник — начните с кнопки «+» внизу. Остальное добавится по ходу дня."
         />
       ) : (
         days.map((day) => (
