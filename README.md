@@ -1,56 +1,79 @@
-# Welcome to your Expo app 👋
+# Lulumi
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Спокойный дневник первых лет: кормления, сон, подгузники, рост и вес, вехи развития,
+воспоминания, режим дня, чек-листы и напоминания.
 
-## Get started
+Приложение сделано для одной семьи, работает **полностью офлайн** и хранит данные
+только на устройстве. Нет аккаунтов, аналитики и серверов.
 
-1. Install dependencies
+## Стек
 
-   ```bash
-   npm install
-   ```
+- Expo SDK 58 (React Native 0.88, React 19), TypeScript strict
+- Expo Router (файловые роуты в `src/app`)
+- SQLite через `expo-sqlite` + собственный раннер миграций (`PRAGMA user_version`)
+- Zustand для состояния, `date-fns` для дат, `react-native-svg` для графика роста
+- `who-growth-standards` — офлайн-таблицы ВОЗ (0–5 лет) для графика и z-оценок
+- Локальные уведомления — `expo-notifications`
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Запуск
 
 ```bash
-npm run reset-project
+npm install
+npx expo start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Откройте проект в **Expo Go** на телефоне (Android/iOS) или в эмуляторе.
+Локальные напоминания в Expo Go работают; на iOS их число ограничено 64 на приложение.
 
-### Other setup steps
+Проверки:
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```bash
+npm run typecheck
+npm test
+npx expo lint
+```
 
-## Learn more
+## Что уже есть (Фаза 1)
 
-To learn more about developing your project with Expo, look at the following resources:
+| Раздел | Возможности |
+| --- | --- |
+| Сегодня | счётчики «прошло с последнего…», активные таймеры сна и кормления, последние записи |
+| Запись | кормление (грудь / бутылочка / прикорм), сон, подгузник — в 1–2 касания |
+| Лента | все записи с группировкой по дням и фильтром по типу |
+| Ребёнок | рост и вес с графиком ВОЗ (−2σ / медиана / +2σ), z-оценка, вехи 0–28 мес, «что ожидать в N месяцев», дневник воспоминаний с фото |
+| Организация | режим дня, чек-листы (аптечка, поездка, сад, день прививки) и свои списки, напоминания с повторами по дням недели |
+| Настройки | профиль ребёнка, несколько детей, тестовое уведомление, экспорт JSON |
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Принципы
 
-## Join the community
+- **Поток событий, а не дневник по разделам.** Каждая запись — строка с `started_at`
+  и `ended_at`; открытый таймер живёт в базе (`ended_at IS NULL`), поэтому переживает
+  убийство приложения.
+- **Синк-готовая модель.** Локальные id, `updated_at`, soft delete через `deleted_at` —
+  позже это ляжет в синхронизацию без миграции данных.
+- **Без медицинских выводов.** Оценки роста и вех — ориентир, а не диагноз;
+  приложение не заменяет педиатра.
 
-Join our community of developers creating universal apps.
+## Ограничения текущей версии
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- Синхронизация между устройствами, совместный доступ (няня, второй родитель) — не в этой
+  фазе.
+- Шифрование базы (SQLCipher) требует dev build, не работает в Expo Go.
+- Редактирование времени записи: сейчас можно завершить таймер, изменить заметку или
+  удалить запись.
+- Экран напоминаний не пересоздаёт расписание после переустановки приложения.
+
+## Структура
+
+```
+src/
+  app/         маршруты Expo Router (табы, модальные формы, настройки)
+  components/  UI-кит и график роста
+  constants/   тема: цвета, отступы, типографика
+  content/     вехи, ожидания по возрасту, шаблоны чек-листов
+  db/          типы, миграции, репозиторий
+  domain/      чистая логика: даты, сводка дня, рост, напоминания
+  hooks/       use-theme, use-now
+  lib/         уведомления, фото, экспорт, id
+  store/       zustand-стор
+```

@@ -1,18 +1,55 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { LoadingScreen } from '@/components/loading-screen';
+import { useTheme } from '@/hooks/use-theme';
+import { configureNotificationHandler } from '@/lib/notifications';
+import { useAppStore } from '@/store/app-store';
 
-SplashScreen.preventAutoHideAsync();
+export default function RootLayout() {
+  const theme = useTheme();
+  const status = useAppStore((state) => state.status);
+  const init = useAppStore((state) => state.init);
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+  useEffect(() => {
+    configureNotificationHandler();
+    void init();
+  }, [init]);
+
+  if (status !== 'ready' && status !== 'error') {
+    return <LoadingScreen />;
+  }
+
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+    <SafeAreaProvider>
+      <StatusBar style="auto" />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: theme.background },
+          animation: 'slide_from_right',
+        }}
+      >
+        <Stack.Screen name="index" />
+        <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
+        <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
+        <Stack.Screen name="log" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="log-feeding" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="log-sleep" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="log-diaper" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="entry/[id]" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="memory-new" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="growth-new" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="reminder-new" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="routine-new" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="routine" />
+        <Stack.Screen name="checklists" />
+        <Stack.Screen name="reminders" />
+        <Stack.Screen name="checklist/[id]" />
+        <Stack.Screen name="settings" />
+      </Stack>
+    </SafeAreaProvider>
   );
 }

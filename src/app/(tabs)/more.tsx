@@ -1,0 +1,101 @@
+import { useRouter } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
+
+import { Card, ListRow, Screen, SectionTitle } from '@/components/ui/layout';
+import { Text } from '@/components/ui/text';
+import { Spacing } from '@/constants/theme';
+import { formatAge, formatMinutesOfDay } from '@/domain/datetime';
+import { nextOccurrence } from '@/domain/reminders';
+import { useNow } from '@/hooks/use-now';
+import { route } from '@/lib/navigation';
+import { useActiveChild, useAppStore } from '@/store/app-store';
+
+export default function MoreScreen() {
+  const router = useRouter();
+  const child = useActiveChild();
+  const now = useNow(60_000);
+  const reminders = useAppStore((state) => state.reminders);
+  const routine = useAppStore((state) => state.routine);
+  const checklists = useAppStore((state) => state.checklists);
+
+  const enabledReminders = reminders.filter((item) => item.enabled);
+  const nextReminder = enabledReminders
+    .map((item) => ({ item, at: nextOccurrence(item, new Date(now)) }))
+    .filter((entry): entry is { item: (typeof enabledReminders)[number]; at: Date } => entry.at !== null)
+    .sort((a, b) => a.at.getTime() - b.at.getTime())[0];
+
+  const checkedTotal = checklists.reduce((sum, list) => sum + list.checked.length, 0);
+  const itemsTotal = checklists.reduce((sum, list) => sum + list.items.length, 0);
+
+  return (
+    <Screen
+      title="Ещё"
+      subtitle={child ? `${child.name} · ${formatAge(child.birthDate)}` : undefined}
+    >
+      <SectionTitle>Организация</SectionTitle>
+      <Card style={styles.card}>
+        <ListRow
+          leading={<Text style={styles.icon}>🕘</Text>}
+          title="Режим дня"
+          subtitle={
+            nextReminder
+              ? `Дальше: ${nextReminder.item.title} в ${formatMinutesOfDay(nextReminder.at.getHours() * 60 + nextReminder.at.getMinutes())}`
+              : routine.length > 0
+                ? `${routine.length} блоков в режиме`
+                : 'Соберите расписание сна и кормлений'
+          }
+          trailing={<Text variant="small" color="textMuted">›</Text>}
+          onPress={() => router.push(route('/routine'))}
+        />
+        <ListRow
+          leading={<Text style={styles.icon}>✅</Text>}
+          title="Чек-листы"
+          subtitle={
+            checklists.length > 0
+              ? `${checklists.length} списков · отмечено ${checkedTotal} из ${itemsTotal}`
+              : 'Сборы, аптечка, поездка — ничего не забыть'
+          }
+          trailing={<Text variant="small" color="textMuted">›</Text>}
+          onPress={() => router.push(route('/checklists'))}
+        />
+        <ListRow
+          leading={<Text style={styles.icon}>🔔</Text>}
+          title="Напоминания"
+          subtitle={
+            enabledReminders.length > 0
+              ? `${enabledReminders.length} включено`
+              : 'Кормление, лекарство, горшок'
+          }
+          trailing={<Text variant="small" color="textMuted">›</Text>}
+          onPress={() => router.push(route('/reminders'))}
+        />
+      </Card>
+
+      <SectionTitle>Приложение</SectionTitle>
+      <Card style={styles.card}>
+        <ListRow
+          leading={<Text style={styles.icon}>⚙️</Text>}
+          title="Профиль и настройки"
+          subtitle="Имя, пол, дата рождения, экспорт данных"
+          trailing={<Text variant="small" color="textMuted">›</Text>}
+          onPress={() => router.push(route('/settings'))}
+        />
+      </Card>
+
+      <View style={styles.about}>
+        <Text variant="caption" color="textMuted" center>
+          Lulumi 1.0 — локальный дневник малыша. Данные не покидают телефон.
+        </Text>
+        <Text variant="caption" color="textMuted" center>
+          Приложение помогает помнить, а не заменяет врача.
+        </Text>
+      </View>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { paddingVertical: Spacing.one },
+  icon: { fontSize: 20 },
+  about: { gap: Spacing.one, marginTop: Spacing.two, paddingHorizontal: Spacing.four },
+});
