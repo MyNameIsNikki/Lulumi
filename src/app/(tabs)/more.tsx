@@ -67,6 +67,13 @@ export default function MoreScreen() {
           trailing={<Text variant="small" color="textMuted">›</Text>}
           onPress={() => router.push(route('/learn'))}
         />
+        <ListRow
+          leading={<Text style={styles.icon}>📊</Text>}
+          title="Аналитика и прогнозы"
+          subtitle="Средние за неделю, сон и кормления по дням, окна кормления и сна"
+          trailing={<Text variant="small" color="textMuted">›</Text>}
+          onPress={() => router.push(route('/insights'))}
+        />
       </Card>
 
       <SectionTitle>Организация</SectionTitle>

@@ -10,6 +10,7 @@ import { Text } from '@/components/ui/text';
 import { Spacing } from '@/constants/theme';
 import { dayRange, formatAge, formatDayLabel, formatDuration, formatElapsed, formatTime } from '@/domain/datetime';
 import { summarize } from '@/domain/entries';
+import { predictNextFeeding, predictSleepWindow } from '@/domain/predictions';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
 import { route } from '@/lib/navigation';
@@ -64,6 +65,9 @@ export default function TodayScreen() {
     (entry) => entry.kind === 'feeding' && entry.endedAt === null,
   );
 
+  const feedingForecast = predictNextFeeding(entries, now);
+  const sleepForecast = predictSleepWindow(entries, now);
+
   return (
     <Screen
       title="Сегодня"
@@ -97,6 +101,40 @@ export default function TodayScreen() {
           onPress={() => router.push(route('/log-diaper'))}
         />
       </View>
+
+      {feedingForecast || sleepForecast ? (
+        <Card style={styles.rhythm}>
+          {feedingForecast ? (
+            <View style={styles.rhythmRow}>
+              <Text style={styles.rhythmIcon}>🍼</Text>
+              <Text variant="small" color="textSecondary" style={styles.rhythmText}>
+                Следующее кормление
+              </Text>
+              <Text variant="small" style={{ color: theme.feeding }}>
+                {now > feedingForecast.to
+                  ? 'пора'
+                  : `≈ ${formatTime(feedingForecast.from)}–${formatTime(feedingForecast.to)}`}
+              </Text>
+            </View>
+          ) : null}
+          {sleepForecast ? (
+            <View style={styles.rhythmRow}>
+              <Text style={styles.rhythmIcon}>🌙</Text>
+              <Text variant="small" color="textSecondary" style={styles.rhythmText}>
+                Окно сна
+              </Text>
+              <Text variant="small" style={{ color: theme.sleep }}>
+                {now > sleepForecast.to
+                  ? 'пора укладывать'
+                  : `≈ ${formatTime(sleepForecast.from)}–${formatTime(sleepForecast.to)}`}
+              </Text>
+            </View>
+          ) : null}
+          <Text variant="caption" color="textMuted">
+            Прогноз по последним двум неделям — ориентир, а не расписание.
+          </Text>
+        </Card>
+      ) : null}
 
       {currentSleep || currentFeeding ? (
         <Card style={{ borderColor: theme.sleep }}>
@@ -195,6 +233,10 @@ function RunningRow({
 
 const styles = StyleSheet.create({
   counters: { flexDirection: 'row', gap: Spacing.two },
+  rhythm: { gap: Spacing.one },
+  rhythmRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 24 },
+  rhythmIcon: { fontSize: 16 },
+  rhythmText: { flex: 1 },
   listCard: { paddingVertical: Spacing.one },
   runningRow: {
     flexDirection: 'row',
