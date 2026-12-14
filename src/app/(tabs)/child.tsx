@@ -205,6 +205,11 @@ export default function ChildScreen() {
           </Text>
         ) : null}
       </Card>
+      <Button
+        label="Статьи и игры для этого возраста"
+        variant="secondary"
+        onPress={() => router.push(route('/learn'))}
+      />
 
       <SectionTitle
         action={

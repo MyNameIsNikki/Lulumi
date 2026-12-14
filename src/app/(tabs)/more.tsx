@@ -58,6 +58,17 @@ export default function MoreScreen() {
         />
       </Card>
 
+      <SectionTitle>Развитие</SectionTitle>
+      <Card style={styles.card}>
+        <ListRow
+          leading={<Text style={styles.icon}>🌱</Text>}
+          title="Статьи и игры"
+          subtitle="Короткие материалы и занятия по возрасту"
+          trailing={<Text variant="small" color="textMuted">›</Text>}
+          onPress={() => router.push(route('/learn'))}
+        />
+      </Card>
+
       <SectionTitle>Организация</SectionTitle>
       <Card style={styles.card}>
         <ListRow

@@ -56,6 +56,9 @@ export default function RootLayout() {
         <Stack.Screen name="log-temperature" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="log-med" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="log-symptom" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="learn" />
+        <Stack.Screen name="article/[id]" />
+        <Stack.Screen name="activity/[id]" />
       </Stack>
     </SafeAreaProvider>
   );
