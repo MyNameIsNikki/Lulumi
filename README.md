@@ -44,6 +44,11 @@ cd android
 Готовый файл — `android/app/build/outputs/apk/release/app-release.apk`. Он подписан
 отладочным ключом: для личной установки этого достаточно, для публикации в Google Play
 нужен собственный keystore. Нужны JDK 17 и Android SDK (compileSdk 36).
+Если Gradle не находит SDK, укажите путь в `android/local.properties`:
+`sdk.dir=C\:\\Users\\<вы>\\AppData\\Local\\Android\\Sdk`.
+На Windows сборка может падать с `Filename longer than 260 characters` (ninja из
+CMake 3.22): поставьте `cmake;3.31.6` через sdkmanager и добавьте
+`cmake.dir=...\Sdk\cmake\3.31.6` в тот же файл.
 
 ## Что уже есть (Фазы 1–5, локальная часть)
 
